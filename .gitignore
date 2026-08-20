@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.so
+.DS_Store
+.idea/
+.vscode/
+.venv/
+
+data/train_manifest.json
+outputs/
+stage_all_experiments_decouple/
+experiments/
+logs/
+runs/
+*.log

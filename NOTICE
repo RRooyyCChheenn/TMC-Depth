@@ -1,0 +1,13 @@
+Beyond Sensing Fragility
+Copyright 2026 project contributors
+
+The project's original source code, configurations, documentation, and released
+model contributions are licensed under GPL-3.0-only. See LICENSE.
+
+This distribution also contains or depends on third-party material governed by
+separate license terms. Apache-2.0 components retain their upstream copyright
+and attribution notices. TianmouCV is an external GPL-3.0 dependency and is not
+vendored in this repository.
+
+See third_party/NOTICE.md and third_party/licenses/ for detailed provenance,
+upstream revisions, local modifications, and license texts.

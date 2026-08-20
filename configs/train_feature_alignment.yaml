@@ -1,0 +1,69 @@
+model_params:
+  encoder_type: "vits"
+  vda_ckpt: "checkpoints/video_depth_anything_vits.pth"
+  temporal_num_frames: 32
+  temporal_pe: "ape"
+  use_clstoken: false
+
+  enable_init_student_head_from_teacher: true
+  enable_cross_attention: true
+  cross_attn_heads: 8
+  cross_attn_dropout: 0.0
+  cross_attn_levels: [1, 2, 3]
+  detach_cross_attn_kv: true
+
+  # During feature alignment, this frozen teacher-initialized copy encodes the
+  # ideal COP anchor. It becomes trainable only in the later release schedule.
+  enable_student_cop_branch: true
+  student_cop_trainable: false
+  tsd_input_type: "sd"
+  tsd_sd_scale_factor: 1.0
+
+learning_rate: 0.0001
+experiment_name: "mm26_depth_vits_feature_alignment"
+
+data:
+  batch_size: 8
+  num_workers: 4
+  ctsd: false
+  data_json: "data/train_manifest.json"
+
+training:
+  # The source run used epochs 0--99. Its selected model_best_full checkpoint
+  # was saved after validation at epoch 79 and is released as pretrained_init.pth.
+  num_epochs: 100
+  validate_interval: 2
+
+  stages:
+    - name: "stage0_feature_align"
+      start_epoch: 0
+      end_epoch: 99
+      anchor_source: "cop_spatial_gt_frame0"
+      learning_rate: 0.0001
+      batch_size: 8
+      val_batch_size: 16
+      freeze_warmup_epochs: 100000
+      freeze_warmup_groups: ["student_head"]
+      enable_mse: true
+      loss_weight_mse: 1.0
+      enable_cos: true
+      loss_weight_cos: 5.0
+      enable_depth: false
+      enable_depth_grad: false
+      enable_real_gt_loss: false
+
+  patch_multiple: 14
+  crop_sizes: [196, 224, 252, 280, 308]
+  resize_h: 320
+  resize_w: 640
+  val_crop_h: 308
+  val_crop_w: 308
+  weight_decay: 0.05
+
+  # Checkpoint selection uses the same public metric set as src/evaluate.py.
+  eval_test_metrics: true
+  eval_test_align_method: "ls_shift"
+  eval_test_num_workers: 12
+
+logging:
+  level: INFO

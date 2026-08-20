@@ -1,0 +1,187 @@
+model_params:
+  encoder_type: "vits"
+  vda_ckpt: "checkpoints/video_depth_anything_vits.pth"
+  # VDA uses a 32-frame temporal position table; each data clip contains 25 frames.
+  temporal_num_frames: 32
+  temporal_pe: "ape"
+  use_clstoken: false
+
+  enable_init_student_head_from_teacher: true
+  enable_cross_attention: true
+  cross_attn_heads: 8
+  cross_attn_dropout: 0.0
+  cross_attn_levels: [1, 2, 3]
+  # Preserve the semantic branch behavior used by the released checkpoint.
+  detach_cross_attn_kv: true
+
+  enable_student_cop_branch: true
+  student_cop_trainable: true
+  # Use the two spatial-difference channels from raw [TD, SD-x, SD-y].
+  tsd_input_type: "sd"
+  tsd_sd_scale_factor: 1.0
+
+learning_rate: 0.00002
+experiment_name: "mm26_depth_vits"
+
+data:
+  batch_size: 8
+  num_workers: 4
+  ctsd: false
+  data_json: "data/train_manifest.json"
+
+training:
+  # Release schedule. Epochs are zero-indexed; 0--80 means 81 epochs total.
+  # Feature pre-alignment is provided by this checkpoint.
+  num_epochs: 81
+  validate_interval: 20
+  # Produced by configs/train_feature_alignment.yaml. The exact selected
+  # feature-alignment checkpoint used by the released model is included here.
+  pretrained_init_path: "checkpoints/pretrained_init.pth"
+
+  # Active continuation schedule used by the released checkpoint.
+  stages:
+    - name: "stage1_decoder_warmup"
+      start_epoch: 0
+      end_epoch: 19
+      anchor_source: "cop_spatial_gt_frame0"
+      learning_rate: 0.0001
+      batch_size: 28
+      val_batch_size: 20
+      freeze_warmup_epochs: 100000
+      freeze_warmup_groups: ["student_cop", "tsd_encoder", "cross_attention"]
+      enable_depth: true
+      loss_weight_silog: 5.0
+      loss_weight_l1: 0.3
+      enable_depth_grad: true
+      depth_grad_domain: "log"
+      depth_grad_start_scale: 1
+      depth_grad_num_scales: 4
+      loss_weight_depth_grad: 1.0
+      enable_real_gt_loss: true
+      loss_weight_real_gt_silog: 8.0
+      loss_weight_real_gt_l1: 1.5
+      enable_real_gt_grad: true
+      loss_weight_real_gt_grad: 0.1
+
+    - name: "stage2_joint_finetune"
+      start_epoch: 20
+      end_epoch: 29
+      anchor_source: "cop_spatial_gt_frame0"
+      learning_rate: 0.00002
+      batch_size: 8
+      val_batch_size: 8
+      freeze_warmup_epochs: 100000
+      freeze_warmup_groups: ["student_cop"]
+      enable_cos: true
+      loss_weight_cos: 0.2
+      enable_depth: true
+      loss_weight_silog: 5.0
+      loss_weight_l1: 0.3
+      enable_depth_grad: true
+      depth_grad_domain: "log"
+      depth_grad_start_scale: 1
+      depth_grad_num_scales: 4
+      loss_weight_depth_grad: 1.0
+      enable_real_gt_loss: true
+      loss_weight_real_gt_silog: 8.0
+      loss_weight_real_gt_l1: 1.5
+      enable_real_gt_grad: true
+      loss_weight_real_gt_grad: 0.1
+
+    - name: "stage3_decoder_warmup_real_anchor"
+      start_epoch: 30
+      end_epoch: 44
+      anchor_source: "batch_cop1"
+      learning_rate: 0.0001
+      batch_size: 24
+      val_batch_size: 16
+      freeze_warmup_epochs: 100000
+      freeze_warmup_groups: ["student_cop", "tsd_encoder", "cross_attention"]
+      enable_depth: true
+      loss_weight_silog: 5.0
+      loss_weight_l1: 0.3
+      enable_depth_grad: true
+      depth_grad_domain: "log"
+      depth_grad_start_scale: 1
+      depth_grad_num_scales: 4
+      loss_weight_depth_grad: 1.0
+      enable_real_gt_loss: true
+      loss_weight_real_gt_silog: 8.0
+      loss_weight_real_gt_l1: 1.5
+      enable_real_gt_grad: true
+      loss_weight_real_gt_grad: 0.1
+
+    - name: "stage4_joint_finetune_real_anchor"
+      start_epoch: 45
+      end_epoch: 59
+      anchor_source: "batch_cop1"
+      learning_rate: 0.00002
+      batch_size: 6
+      val_batch_size: 4
+      enable_cos: true
+      loss_weight_cos: 0.2
+      enable_depth: true
+      loss_weight_silog: 5.0
+      loss_weight_l1: 0.3
+      enable_depth_grad: true
+      depth_grad_domain: "log"
+      depth_grad_start_scale: 1
+      depth_grad_num_scales: 4
+      loss_weight_depth_grad: 1.0
+      enable_real_gt_loss: true
+      loss_weight_real_gt_silog: 8.0
+      loss_weight_real_gt_l1: 1.5
+      enable_real_gt_grad: true
+      loss_weight_real_gt_grad: 0.1
+
+    - name: "stage5_joint_finetune_real_anchor_ori_res"
+      start_epoch: 60
+      end_epoch: 80
+      anchor_source: "batch_cop1"
+      learning_rate: 0.00002
+      batch_size: 2
+      val_batch_size: 4
+      enable_cos: true
+      loss_weight_cos: 0.2
+      enable_depth: true
+      loss_weight_silog: 5.0
+      loss_weight_l1: 0.3
+      enable_depth_grad: true
+      depth_grad_domain: "log"
+      depth_grad_start_scale: 1
+      depth_grad_num_scales: 4
+      loss_weight_depth_grad: 1.0
+      enable_real_gt_loss: true
+      loss_weight_real_gt_silog: 8.0
+      loss_weight_real_gt_l1: 1.5
+      enable_real_gt_grad: true
+      loss_weight_real_gt_grad: 0.1
+      train_crop_mode: "full"
+
+  # Shared depth representation and preprocessing.
+  student_depth_representation: "disparity"
+  # Historical config keys call this term "silog"; the released run used
+  # normalized (z-score) MSE for teacher-depth distillation.
+  teacher_depth_loss_type: "zscore_mse"
+  real_gt_loss_domain: "log"
+  real_gt_min_depth: 0.1
+  real_gt_max_depth: 80.0
+  depth_grad_domain: "log"
+  depth_grad_start_scale: 1
+  depth_grad_num_scales: 4
+
+  patch_multiple: 14
+  crop_sizes: [196, 224, 252, 280, 308]
+  resize_h: 320
+  resize_w: 640
+  val_crop_h: 308
+  val_crop_w: 308
+  weight_decay: 0.05
+
+  # Optional validation run during training; public evaluation uses scripts/evaluate.sh.
+  eval_test_metrics: true
+  eval_test_align_method: "ls_shift"
+  eval_test_num_workers: 12
+
+logging:
+  level: INFO

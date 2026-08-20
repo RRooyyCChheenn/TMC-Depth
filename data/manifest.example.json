@@ -1,0 +1,13 @@
+[
+  {
+    "tmc_dataset_path": "datasets/tianmou_tartanair/example_scene_Easy_P000_000",
+    "0": {
+      "cop_spatial_gt_path": "datasets/tartanair_rgb/example_scene_Easy_P000_000/000000.jpg",
+      "1": {
+        "left": {
+          "depth_gt_path": "datasets/tartanair/example_scene/Easy/P000/depth_left/000001_left_depth.npy"
+        }
+      }
+    }
+  }
+]

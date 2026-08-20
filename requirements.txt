@@ -1,0 +1,13 @@
+torch==2.1.1
+torchvision==0.16.1
+numpy==1.24.0
+opencv-python
+PyYAML
+kornia
+tensorboard
+easydict
+einops
+imageio==2.37.0
+matplotlib
+tqdm
+tianmoucv @ git+https://github.com/Tianmouc/tianmoucv.git@069aaf952debf84a95cb37aec8331ba6aba7f1b8
