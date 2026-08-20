@@ -27,9 +27,9 @@ Taoyi Wang<sup>2</sup> · Zheyu Yang<sup>2</sup> · Yihan Lin<sup>3*</sup> · Ro
 [![Data](https://img.shields.io/badge/📦-Data%20Format-2EA44F?style=flat-square)](data/README.md)
 [![License](https://img.shields.io/badge/License-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 
-<img src="assets/demo_grid.gif" width="100%" alt="Qualitative depth results under severe imaging degradation">
+<a href="assets/teaser.pdf"><img src="assets/teaser.png" width="100%" alt="TMC-Depth motivation and robust complementary-pathway prediction"></a>
 
-<sub>Degraded COP · high-speed spatial-difference signal · predicted depth</sub>
+<sub>Conventional depth models degrade with corrupted RGB; complementary CVS pathways preserve robust, high-rate depth.</sub>
 
 </div>
 
@@ -40,6 +40,8 @@ Taoyi Wang<sup>2</sup> · Zheyu Yang<sup>2</sup> · Yihan Lin<sup>3*</sup> · Ro
 - 🛡️ **Robust:** designed for motion blur, under-exposure, and over-exposure.
 - ⚡ **Dense:** predicts a 25-frame depth sequence from complementary CVS pathways.
 - 🎓 **Efficient:** transfers a frozen video-depth foundation model instead of training one from scratch.
+
+<p align="center"><a href="assets/framework.pdf"><img src="assets/framework.png" width="100%" alt="TMC-Depth framework"></a><br><sub>Feature-space and output-space distillation from a frozen video-depth teacher.</sub></p>
 
 ## 📢 News
 
@@ -113,6 +115,10 @@ GPU=1 BATCH_SIZE=4 NUM_WORKERS=8 bash scripts/evaluate.sh
 
 Evaluation uses `320 × 640` inputs, depth range `[0.1, 80]` metres, and
 least-squares scale-and-shift alignment with frame- and clip-level metrics.
+
+## 🎞️ Qualitative Results
+
+<p align="center"><a href="assets/demo_grid.mp4"><img src="assets/demo_grid.gif" width="100%" alt="Qualitative depth results under severe imaging degradation"></a><br><sub>Degraded COP · high-speed spatial-difference signal · predicted depth</sub></p>
 
 ## 🏋️ Training
 
