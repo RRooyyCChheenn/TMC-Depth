@@ -41,6 +41,11 @@ Taoyi Wang<sup>2</sup> · Zheyu Yang<sup>2</sup> · Yihan Lin<sup>3*</sup> · Ro
 - ⚡ **Dense:** predicts a 25-frame depth sequence from complementary CVS pathways.
 - 🎓 **Efficient:** transfers a frozen video-depth foundation model instead of training one from scratch.
 
+## 📢 News
+
+- **Aug 21, 2026:** 🚀 Code, pretrained models, and training/evaluation configs released.
+- **Jul 10, 2026:** 🎉 Paper accepted to **ACM Multimedia 2026**.
+
 ## 🔧 Installation
 
 The reference environment uses Python 3.10, PyTorch 2.1.1, CUDA, and Linux.
