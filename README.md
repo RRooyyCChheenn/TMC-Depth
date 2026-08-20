@@ -68,9 +68,9 @@ The release uses three checkpoints, stored in `checkpoints/` through Git LFS:
 
 | Checkpoint                      | Role                                                                 |
 | ------------------------------- | -------------------------------------------------------------------- |
-| `mm26_depth_vits.pth`           | Final ViT-S model used for the reported evaluation                   |
+| `mm26_depth_vits.pth`           | Final ViT-S model for evaluation and inference                       |
 | `video_depth_anything_vits.pth` | Frozen Video Depth Anything teacher initialization                   |
-| `pretrained_init.pth`           | Selected feature-alignment model used to initialize release training |
+| `pretrained_init.pth`           | Feature-alignment initialization for training                        |
 
 
 Checkpoints use Git LFS. If a clone contains pointer files instead of weights, run:
@@ -79,9 +79,6 @@ Checkpoints use Git LFS. If a clone contains pointer files instead of weights, r
 git lfs install
 git lfs pull
 ```
-
-Exact file sizes, SHA256 checksums, and the checkpoint exporter are listed
-in [checkpoints/README.md](checkpoints/README.md).
 
 ## 🗂️ Data Preparation
 
