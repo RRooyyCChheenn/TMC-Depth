@@ -18,8 +18,7 @@ Taoyi Wang<sup>2</sup> · Zheyu Yang<sup>2</sup> · Yihan Lin<sup>3*</sup> · Ro
 </h4>
 
 <sub><sup>1</sup> Tsinghua University &nbsp; <sup>2</sup> Primevision Technology &nbsp; <sup>3</sup> Xiamen University &nbsp; <sup>*</sup> Corresponding authors</sub>
-
-<br><br>
+<br>
 
 [![Paper](https://img.shields.io/badge/Paper-ACM%20DL-0085CA?style=flat-square)](https://doi.org/10.1145/3767308.3835920)
 [![Demo](https://img.shields.io/badge/🎬-Demo-E34F26?style=flat-square)](assets/demo_grid.mp4)
