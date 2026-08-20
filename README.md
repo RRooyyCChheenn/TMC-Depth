@@ -87,14 +87,17 @@ The release uses three checkpoints, stored in `checkpoints/` through Git LFS:
 | `video_depth_anything_vits.pth` | Frozen Video Depth Anything teacher initialization |
 | `pretrained_init.pth` | Selected feature-alignment model used to initialize release training |
 
-After cloning, fetch the binary weights with:
+GitHub keeps lightweight pointer files in the regular Git history and transfers
+the checkpoint binaries through Git LFS. Most Git LFS-enabled clones download
+them automatically. If the files under `checkpoints/` are small text pointers,
+fetch the actual weights with:
 
 ```bash
 git lfs install
 git lfs pull
 ```
 
-Exact file sizes, SHA256 checksums, and the inference-only exporter are listed
+Exact file sizes, SHA256 checksums, and the checkpoint exporter are listed
 in [checkpoints/README.md](checkpoints/README.md).
 
 ## Data preparation
@@ -132,15 +135,14 @@ scale-and-shift alignment. It reports both per-frame and per-clip metrics.
 
 ## Training
 
-The released model has two consecutive training parts. All epoch indices below
-are zero-based.
+The provided configs describe a reference two-part training strategy rather than
+a rigid recipe. Exact epoch counts are not particularly sensitive; they can be
+adjusted according to validation convergence and available compute.
 
 ### 1. Feature alignment
 
-The first run aligns the structural encoder and cross-attention layers with
-frozen teacher features under clear COP anchors. It uses MSE and cosine feature
-losses with weights `1` and `5`, respectively, while the depth decoder remains
-frozen.
+First align the structural encoder and cross-attention layers with frozen teacher
+features under clear COP anchors:
 
 ```bash
 CUDA_VISIBLE_DEVICES=0,1,2,3 \
@@ -149,15 +151,14 @@ CONFIG=configs/train_feature_alignment.yaml \
 bash scripts/train.sh
 ```
 
-The source run contains 100 epochs (`0–99`). Its selected checkpoint was saved
-at epoch 79 with validation loss `18.903796` and is included as
-`checkpoints/pretrained_init.pth`.
+The selected alignment checkpoint is provided as
+`checkpoints/pretrained_init.pth`, so this step can be skipped when starting from
+the released initialization.
 
-### 2. Release depth training
+### 2. Progressive depth training
 
-The second run initializes from `pretrained_init.pth`, progressively introduces
-depth supervision and real degraded COP anchors, and finishes with full-resolution
-fine-tuning:
+Then initialize from `pretrained_init.pth`, introduce depth supervision and
+degraded COP anchors progressively, and finish with full-resolution fine-tuning:
 
 ```bash
 CUDA_VISIBLE_DEVICES=0,1 \
@@ -166,25 +167,10 @@ CONFIG=configs/train_release.yaml \
 bash scripts/train.sh
 ```
 
-The release schedule covers epochs `0–80`, i.e. **81 epochs** in total:
-
-| Stage | Epochs | Anchor | Optimization |
-| --- | ---: | --- | --- |
-| Decoder warm-up | 0–19 | Clear COP | Decoder-focused depth training |
-| Joint fine-tuning | 20–29 | Clear COP | Joint model optimization |
-| Real-anchor decoder warm-up | 30–44 | Degraded COP | Decoder-focused adaptation |
-| Real-anchor joint fine-tuning | 45–59 | Degraded COP | Full-model adaptation |
-| Original-resolution fine-tuning | 60–80 | Degraded COP | Full `320 × 640` training |
-
-The complete checkpoint lineage is:
-
-```text
-Video Depth Anything ViT-S
-  └─> feature alignment, 100 epochs (selected epoch 79)
-       └─> pretrained_init.pth
-            └─> release depth training, 81 epochs
-                 └─> final Stage-5 model (selected epoch 79)
-```
+The default config retains the schedule used for the released checkpoint. Stage
+boundaries and training budgets may be shortened or extended; the important part
+is the progression from clear-anchor alignment to degraded-anchor adaptation and
+final full-resolution fine-tuning.
 
 ## Repository layout
 
