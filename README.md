@@ -6,6 +6,12 @@
 
 **ACM Multimedia 2026**
 
+<p align="center">
+  <a href="https://www.tsinghua.edu.cn/"><img src="assets/affiliations/tsinghua-university.svg" height="92" alt="Tsinghua University"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://www.xmu.edu.cn/"><img src="assets/affiliations/xiamen-university.svg" height="92" alt="Xiamen University"></a>
+</p>
+
 Xiangru Chen · Yapeng Meng · Yuguo Chen · Lijian Wang  
 Taoyi Wang · Zheyu Yang · Yihan Lin · Rong Zhao
 
