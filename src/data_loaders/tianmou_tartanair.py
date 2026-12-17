@@ -77,7 +77,7 @@ def random_crop_numpy(arr, crop_h, crop_w):
         return arr[top:top+crop_h, left:left+crop_w]
 
 def fixed_14_multiple_crop_size(h, w, crop_h=336, crop_w=672):
-    # 固定输出尺寸，且为14的倍数，默认336x672（可改）
+    # Round up to the patch size without exceeding the image bounds.
     crop_h = min(((crop_h + 13) // 14) * 14, h)
     crop_w = min(((crop_w + 13) // 14) * 14, w)
     return crop_h, crop_w
@@ -115,27 +115,22 @@ def flow_loader(file_path):
     return flow
 
 def block_stdout():
-    # 复制标准输出文件描述符，保存起来
     sys.stdout.flush()
-    new_stdout = os.dup(1)  # 1 是 stdout 的fd
+    new_stdout = os.dup(1)
     devnull = os.open(os.devnull, os.O_WRONLY)
-    os.dup2(devnull, 1)  # 把 stdout 指向 /dev/null
+    os.dup2(devnull, 1)
     os.close(devnull)
     return new_stdout
 
 def restore_stdout(saved_stdout):
     sys.stdout.flush()
-    os.dup2(saved_stdout, 1)  # 恢复 stdout
+    os.dup2(saved_stdout, 1)
     os.close(saved_stdout)
 
 def tianmou_loader(tmc_sample_reader, file_path, cop_idx):
-    """
-    使用TianmoucDataReader的工具函数处理数据
-    模仿tianmoucSeg_meta.py的方式：只使用reader的工具函数，不依赖file_path初始化
-    """
+    """Decode a COP anchor and its corresponding rod sequence."""
     H, W = [320, 640]
     
-    # 直接读取数据文件（不通过reader读取）
     cone_data_path = os.path.join(file_path, 'cone', 'cone_encoded.tmdat')
     F0, cone_time_stampe = cone_tmdat_to_npy(cone_data_path, idx=cop_idx, mode='RGB', print_info=False)
     
@@ -144,10 +139,8 @@ def tianmou_loader(tmc_sample_reader, file_path, cop_idx):
 
     raw_diff = torch.FloatTensor(raw_diff)
     
-    # 只使用reader的工具函数tsd_preprocess
     _, TXYD = tmc_sample_reader.tsd_preprocess(raw_diff)
     
-    # 保持 torch 流程，避免 numpy 往返
     tsd = TXYD.permute(1, 0, 2, 3).flip(-1).contiguous().float()
     F0 = torch.from_numpy(F0).flip(1).contiguous().float()
     if F0.ndim == 3 and F0.shape[-1] in (1, 3):
@@ -200,8 +193,7 @@ class TartanFolder(torch.utils.data.Dataset):
     def __getitem__(self, index):
         cop_idx = self.eval_fixed_cop_idx if self.eval_fixed_cop_idx is not None else random.randint(0, 2)
         tsd_1, cop_1, cop_sptial_gt, sparse_depth_gt, valid_depth_mask, pose_seq, valid_pose_mask = self.get_clip(index, cop_idx)
-        # 只做基础加载和 to tensor，不做增强和插值，后续在 GPU pipeline 完成
-        # 返回: tsd [T,C,H,W], cop_1 [C,H,W], cop_sptial_gt [T,C,H,W], sparse_depth_gt [T,1,H,W], valid_depth_mask [T]
+        # Augmentation and resizing run on the GPU.
         return tsd_1[:25], cop_1, cop_sptial_gt, sparse_depth_gt[:25], valid_depth_mask[:25], pose_seq[:25], valid_pose_mask[:25]
 
     def _resolve_pose_path_from_depth_path(self, depth_path):
@@ -271,14 +263,12 @@ class TartanFolder(torch.utils.data.Dataset):
             cop_sptial_gt_list.append(img)
         cop_sptial_gt = torch.stack(cop_sptial_gt_list, dim=0)
 
-        # 加载稀疏深度 GT
         sparse_depth_gt = torch.zeros((25, 1, 320, 640), dtype=torch.float32)
         valid_depth_mask = torch.zeros(25, dtype=torch.bool)
         pose_seq = torch.zeros((25, 7), dtype=torch.float32)
         valid_pose_mask = torch.zeros(25, dtype=torch.bool)
         
         for aop_anno_idx, anno in self.dataset[index][cop_idx_str].items():
-            # 过滤掉非 aop 标注项（例如 cop_spatial_gt_path）
             if aop_anno_idx == "cop_spatial_gt_path":
                 continue
             left = anno.get('left') if isinstance(anno, dict) else None
@@ -286,7 +276,7 @@ class TartanFolder(torch.utils.data.Dataset):
             if depth_path is None:
                 continue
             try:
-                # aop_anno_idx 按原标注直接作为帧索引使用
+                # AOP annotation indices are frame indices.
                 frame_idx = int(aop_anno_idx)
                 if 0 <= frame_idx < 25:
                     gt_depth = self.depth_loader(depth_path)

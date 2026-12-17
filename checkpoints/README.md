@@ -1,8 +1,6 @@
 # Checkpoints
 
-The required weights are included in this working copy and should be tracked with Git LFS.
-
-Place the following files in this directory:
+The checkpoints are stored with Git LFS.
 
 | Filename | Purpose |
 | --- | --- |

@@ -95,8 +95,6 @@ class Trainer:
         torch.cuda.set_device(self.local_rank)
         self.device = torch.device("cuda", self.local_rank)
 
-        # Keep paired ablations comparable while preserving the historical
-        # behavior for configs that do not specify a seed.
         seed_cfg = (self.config.get("training", {}) or {}).get("seed")
         self.seed = None if seed_cfg is None else int(seed_cfg)
         self.train_data_generator = None
@@ -390,17 +388,11 @@ class Trainer:
 
     @staticmethod
     def preprocess_rgb_anchor(rgb_tensor):
-        """
-        对 RGB anchor frame 进行预处理：scale [0,255] + clamp + ImageNet 归一化
-        
-        Args:
-            rgb_tensor: (B, C, H, W) 值范围 [0, 1]
-        """
+        """Apply ImageNet normalization to RGB anchors [B, C, H, W] in [0, 1]."""
         # Scale to [0, 255] and clamp
         rgb_scaled = rgb_tensor * 255.0
         rgb_scaled = rgb_scaled.clamp(0, 255)
         
-        # ImageNet 归一化 (对应 [0, 255] 输入)
         mean = torch.tensor([123.675, 116.28, 103.53], device=rgb_tensor.device, dtype=rgb_tensor.dtype)
         std = torch.tensor([58.395, 57.12, 57.375], device=rgb_tensor.device, dtype=rgb_tensor.dtype)
         
@@ -408,12 +400,7 @@ class Trainer:
 
     @staticmethod
     def preprocess_rgb_sequence(rgb_btchw):
-        """
-        对 RGB 序列进行与 anchor 一致的预处理：scale [0,255] + clamp + ImageNet 归一化
-
-        Args:
-            rgb_btchw: (B, T, C, H, W) 值范围 [0, 1]
-        """
+        """Apply anchor normalization to RGB sequences [B, T, C, H, W] in [0, 1]."""
         if rgb_btchw.dim() != 5:
             raise ValueError(f"Expected rgb_btchw shape [B,T,C,H,W], got {tuple(rgb_btchw.shape)}")
 
@@ -866,13 +853,7 @@ class Trainer:
         return loss / valid
 
     def depth_loss(self, pred_depth, gt_depth):
-        """
-        Relative-depth supervision against the VDA teacher.
-
-        ``zscore_mse`` preserves the released experiment's original behavior;
-        ``silog`` follows the loss named in the paper recipe.
-        """
-        # 只在有效区域计算loss（忽略teacher depth为0的位置）
+        """Match valid teacher depths using z-score MSE or SILog."""
         valid_mask = gt_depth > 1e-4
         if valid_mask.sum() == 0:
             return {"silog": torch.tensor(0.0, device=pred_depth.device),
@@ -998,11 +979,8 @@ class Trainer:
             gt_valid_l1 = gt_valid
             
         if self.real_gt_loss_domain == "log":
-            # 只有在 log 域算出来的才是真正的 SILog
             main_loss = torch.mean(valid_diff ** 2) - (torch.mean(valid_diff) ** 2)
         else:
-            # 如果是 linear 域，退化为普通的 Trimmed MSE (Scale-Invariant 在 linear 域没有像 log 那样优雅的代数解，通常直接用 MSE)
-            # 或者你也可以实现一个线性域的 Scale-Invariant loss
             main_loss = torch.mean(valid_diff ** 2)
             
         l1_loss = F.l1_loss(pred_valid_l1, gt_valid_l1)
@@ -1020,7 +998,7 @@ class Trainer:
             )
         
         return {
-            "silog": main_loss, # 这个名字保留了，但如果是 linear 其实是 trimmed mse
+            "silog": main_loss,  # Trimmed MSE in the linear domain.
             "l1": l1_loss,
             "grad": grad_loss,
             "valid_pixels": valid_mask.float().sum(),

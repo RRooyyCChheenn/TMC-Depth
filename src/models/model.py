@@ -206,12 +206,11 @@ class AlignModelVDA(nn.Module):
                 if k.startswith("pretrained.")
             }
             missing, unexpected = self.student_rgb_encoder.load_state_dict(student_rgb_state, strict=False)
-            print(f"[AlignModelVDA] Student RGB encoder loaded keys: {len(student_rgb_state)}")
-            print(f"[AlignModelVDA] RGB encoder missing: {missing}")
-            print(f"[AlignModelVDA] RGB encoder unexpected: {unexpected}")
-            # Freeze by default, will be controlled by freeze_warmup_groups in trainer
+            if missing or unexpected:
+                print(f"[AlignModelVDA] RGB encoder: missing={missing}, unexpected={unexpected}")
+            # The trainer controls encoder freezing at each stage.
             for p in self.student_rgb_encoder.parameters():
-                p.requires_grad = True  # Allow trainer to control freezing
+                p.requires_grad = True
 
         self.student_head = DPTHeadTemporal(
             self.tsd_model.pretrained.embed_dim,
@@ -234,21 +233,8 @@ class AlignModelVDA(nn.Module):
                 if k.startswith("head.")
             }
             missing, unexpected = self.student_head.load_state_dict(student_head_state, strict=False)
-            print(f"[AlignModelVDA] Student head loaded keys: {len(student_head_state)}")
-            print(f"[AlignModelVDA] Missing keys: {missing}")
-            print(f"[AlignModelVDA] Unexpected keys: {unexpected}")
-            
-            # 打印实际加载的key（按类型分组）
-            loaded_keys = set(student_head_state.keys()) - set(missing)
-            motion_keys = [k for k in loaded_keys if 'motion' in k]
-            scratch_keys = [k for k in loaded_keys if 'scratch' in k]
-            project_keys = [k for k in loaded_keys if 'project' in k or 'resize' in k]
-            print(f"[AlignModelVDA] Loaded motion_modules keys: {len(motion_keys)}")
-            print(f"[AlignModelVDA] Loaded scratch keys: {len(scratch_keys)}")
-            print(f"[AlignModelVDA] Loaded project/resize keys: {len(project_keys)}")
-            if motion_keys:
-                print(f"[AlignModelVDA] Motion keys sample: {motion_keys[:5]}")
-            print("[AlignModelVDA] Student head initialized from teacher head weights")
+            if missing or unexpected:
+                print(f"[AlignModelVDA] Student head: missing={missing}, unexpected={unexpected}")
 
         if self.use_teacher_head_for_student:
             for p in self.student_head.parameters():
