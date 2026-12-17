@@ -1,5 +1,4 @@
 import os
-import re
 import cv2
 from tianmoucv.data import TianmoucDataReader
 from tianmoucv.data import cone_tmdat_to_npy,rod_tmdat_to_npy,multiple_rods_tmdat_to_npy
@@ -168,7 +167,6 @@ class TartanFolder(torch.utils.data.Dataset):
         self.augment = augment
         # Evaluation should be deterministic by default; set None to enable random cop_idx.
         self.eval_fixed_cop_idx = eval_fixed_cop_idx
-        self._pose_cache = {}
         if len(self.dataset) > 0:
             first_path = self.dataset[0].get('tmc_dataset_path', None)
             if first_path:
@@ -186,58 +184,8 @@ class TartanFolder(torch.utils.data.Dataset):
 
     def __getitem__(self, index):
         cop_idx = self.eval_fixed_cop_idx if self.eval_fixed_cop_idx is not None else random.randint(0, 2)
-        tsd_1, cop_1, cop_sptial_gt, sparse_depth_gt, valid_depth_mask, pose_seq, valid_pose_mask = self.get_clip(index, cop_idx)
-        # Augmentation and resizing run on the GPU.
-        return tsd_1[:25], cop_1, cop_sptial_gt, sparse_depth_gt[:25], valid_depth_mask[:25], pose_seq[:25], valid_pose_mask[:25]
-
-    def _resolve_pose_path_from_depth_path(self, depth_path):
-        depth_dir = os.path.dirname(depth_path)
-        seq_dir = os.path.dirname(depth_dir)
-        base_name = os.path.basename(depth_path).lower()
-        if "_left_" in base_name or "left" in os.path.basename(depth_dir).lower():
-            side = "left"
-        elif "_right_" in base_name or "right" in os.path.basename(depth_dir).lower():
-            side = "right"
-        else:
-            side = "right"
-
-        pose_path = os.path.join(seq_dir, f"pose_{side}.txt")
-        if not os.path.exists(pose_path):
-            alt_side = "left" if side == "right" else "right"
-            alt_pose_path = os.path.join(seq_dir, f"pose_{alt_side}.txt")
-            if os.path.exists(alt_pose_path):
-                pose_path = alt_pose_path
-            else:
-                raise FileNotFoundError(f"Cannot find pose file for depth path {depth_path}")
-        return pose_path
-
-    def _load_pose_table(self, pose_path):
-        if pose_path not in self._pose_cache:
-            pose_table = np.loadtxt(pose_path, dtype=np.float32)
-            if pose_table.ndim == 1:
-                pose_table = pose_table[None, :]
-            if pose_table.shape[1] != 7:
-                raise ValueError(f"Expected pose file with 7 values per line, got shape={pose_table.shape} for {pose_path}")
-            self._pose_cache[pose_path] = pose_table
-        return self._pose_cache[pose_path]
-
-    @staticmethod
-    def _frame_index_from_depth_path(depth_path):
-        base_name = os.path.basename(depth_path)
-        match = re.match(r"(\d+)", base_name)
-        if match is None:
-            raise ValueError(f"Cannot parse frame index from depth path: {depth_path}")
-        return int(match.group(1))
-
-    def _load_pose_for_depth_path(self, depth_path):
-        pose_path = self._resolve_pose_path_from_depth_path(depth_path)
-        pose_table = self._load_pose_table(pose_path)
-        frame_idx = self._frame_index_from_depth_path(depth_path)
-        if frame_idx < 0 or frame_idx >= pose_table.shape[0]:
-            raise IndexError(
-                f"Frame index {frame_idx} out of range for pose table {pose_path} with length {pose_table.shape[0]}"
-            )
-        return pose_table[frame_idx]
+        tsd, cop, rgb, depth, mask = self.get_clip(index, cop_idx)
+        return tsd[:25], cop, rgb, depth[:25], mask[:25]
 
     def get_clip(self, index, cop_idx):
         cop_idx_str = str(cop_idx)
@@ -259,9 +207,6 @@ class TartanFolder(torch.utils.data.Dataset):
 
         sparse_depth_gt = torch.zeros((25, 1, 320, 640), dtype=torch.float32)
         valid_depth_mask = torch.zeros(25, dtype=torch.bool)
-        pose_seq = torch.zeros((25, 7), dtype=torch.float32)
-        valid_pose_mask = torch.zeros(25, dtype=torch.bool)
-        
         for aop_anno_idx, anno in self.dataset[index][cop_idx_str].items():
             if aop_anno_idx == "cop_spatial_gt_path":
                 continue
@@ -277,16 +222,10 @@ class TartanFolder(torch.utils.data.Dataset):
                     gt_depth_tensor = torch.tensor(gt_depth, dtype=torch.float32).unsqueeze(0)  # [1, H, W]
                     sparse_depth_gt[frame_idx] = gt_depth_tensor
                     valid_depth_mask[frame_idx] = True
-                    try:
-                        pose_value = self._load_pose_for_depth_path(depth_path)
-                        pose_seq[frame_idx] = torch.from_numpy(np.asarray(pose_value, dtype=np.float32))
-                        valid_pose_mask[frame_idx] = True
-                    except Exception as pose_error:
-                        print(f"Warning: Failed to load pose for {depth_path}: {pose_error}")
             except Exception as e:
                 print(f"Warning: Failed to load depth at {depth_path}: {e}")
 
-        return tsd_1, cop_1, cop_sptial_gt, sparse_depth_gt, valid_depth_mask, pose_seq, valid_pose_mask
+        return tsd_1, cop_1, cop_sptial_gt, sparse_depth_gt, valid_depth_mask
 
     def __len__(self):
         return len(self.dataset)

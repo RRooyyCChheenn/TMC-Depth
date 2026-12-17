@@ -87,8 +87,7 @@ is being uploaded. After extraction, set `data.data_json` in each config you use
 to the full `metadata/manifest.json`. See [data preparation](data/README.md)
 for the directory layout and [example manifest](data/manifest.example.json).
 
-We split clips within each scene into 80% training and 20% testing (seed 42).
-The same test split is used for validation, checkpoint selection and final evaluation.
+We use an [80/20 per-scene split](data/README.md#evaluation-protocol) with seed 42.
 
 ## 📊 Evaluation
 

@@ -25,9 +25,6 @@ class AlignModelVDA(nn.Module):
     def __init__(self, config=None):
         super().__init__()
         config = config or {}
-        for key in ("enable_td_feature_fusion", "enable_student_rgb_encoder"):
-            if config.get(key):
-                raise ValueError(f"{key} is not supported by the release model")
 
         model_configs = {
             "vits": {"encoder": "vits", "features": 64, "out_channels": [48, 96, 192, 384]},
@@ -350,7 +347,6 @@ class AlignModelVDA(nn.Module):
         student_cop_btchw=None,
         teacher_gt_btchw=None,
         student_cached_states=None,
-        td_btchw=None,  # Retained for callers that pass the raw TD channel.
         return_dict=True,
         debug_replica=False,
     ):

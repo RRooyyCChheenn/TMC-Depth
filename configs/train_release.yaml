@@ -173,7 +173,6 @@ training:
   val_crop_w: 308
   weight_decay: 0.05
 
-  # Test-split metrics for checkpoint selection.
   eval_test_metrics: true
   eval_test_align_method: "ls_shift"
   eval_test_num_workers: 12

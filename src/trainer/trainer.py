@@ -375,18 +375,6 @@ class Trainer:
         return selected
 
     @staticmethod
-    def _extract_raw_td_channel(tsd):
-        """
-        Extract original TD channel (index 0) from raw [B,T,C,H,W] input.
-        Used by temporal metric; independent from model input channel selection.
-        """
-        if tsd.dim() != 5:
-            raise ValueError(f"Expected tsd shape [B,T,C,H,W], got {tuple(tsd.shape)}")
-        if tsd.shape[2] <= 0:
-            raise ValueError(f"TSD input channel dim must be > 0, got shape={tuple(tsd.shape)}")
-        return tsd[:, :, 0, :, :].contiguous()
-
-    @staticmethod
     def preprocess_rgb_anchor(rgb_tensor):
         """Apply ImageNet normalization to RGB anchors [B, C, H, W] in [0, 1]."""
         # Scale to [0, 255] and clamp
@@ -1303,7 +1291,6 @@ class Trainer:
             for batch_idx, batch in enumerate(self.train_loader):
                 tsd, _cop_1, cop_sptial_gt, sparse_depth_gt, valid_depth_mask = self._unpack_batch(batch)
                 tsd_raw = tsd.float().to(self.device)
-                td_btchw = self._extract_raw_td_channel(tsd_raw).unsqueeze(2).contiguous()
                 tsd = self._select_tsd_channels(tsd_raw)
                 cop_sptial_gt = cop_sptial_gt.float().to(self.device)
                 sparse_depth_gt = sparse_depth_gt.float().to(self.device) if sparse_depth_gt is not None else None
@@ -1311,7 +1298,6 @@ class Trainer:
 
                 bsz, tlen = tsd.shape[:2]
                 tsd = self._resize_btchw(tsd, (stage_resize_h, stage_resize_w))
-                td_btchw = self._resize_btchw(td_btchw, (stage_resize_h, stage_resize_w))
                 cop_sptial_gt = self._resize_btchw(cop_sptial_gt, (stage_resize_h, stage_resize_w))
                 if sparse_depth_gt is not None:
                     sparse_depth_gt = self._resize_btchw(sparse_depth_gt, (stage_resize_h, stage_resize_w))
@@ -1353,7 +1339,6 @@ class Trainer:
                     generator=self.crop_generator,
                 ).item()
                 tsd = self._crop_btchw_with_offset(tsd, top, left, crop_h, crop_w)
-                td_btchw = self._crop_btchw_with_offset(td_btchw, top, left, crop_h, crop_w)
                 if anchor_source in {"batch_cop1", "cop1", "from_batch"}:
                     cop_1 = self._crop_bchw_with_offset(cop_1, top, left, crop_h, crop_w)
                 anchor_seq = self._crop_btchw_with_offset(anchor_seq, top, left, crop_h, crop_w)
@@ -1363,7 +1348,6 @@ class Trainer:
 
                 # Keep student/teacher inputs robust to non-divisible crop sizes.
                 tsd = self._pad_btchw_to_multiple(tsd, stage_patch_multiple)
-                td_btchw = self._pad_btchw_to_multiple(td_btchw, stage_patch_multiple)
                 anchor_seq = self._pad_btchw_to_multiple(anchor_seq, stage_patch_multiple)
                 cop_sptial_gt = self._pad_btchw_to_multiple(cop_sptial_gt, stage_patch_multiple)
                 if sparse_depth_gt is not None:
@@ -1381,7 +1365,6 @@ class Trainer:
                     tsd,
                     student_cop_btchw=anchor_seq,
                     teacher_gt_btchw=teacher_rgb,
-                    td_btchw=td_btchw,
                 )
                 (
                     loss,
@@ -1639,7 +1622,6 @@ class Trainer:
             for batch_idx, batch in enumerate(self.val_loader):
                 tsd, _cop_1, cop_sptial_gt, sparse_depth_gt, valid_depth_mask = self._unpack_batch(batch)
                 tsd_raw = tsd.float().to(self.device)
-                td_btchw = self._extract_raw_td_channel(tsd_raw).unsqueeze(2).contiguous()
                 tsd = self._select_tsd_channels(tsd_raw)
                 cop_sptial_gt = cop_sptial_gt.float().to(self.device)
                 sparse_depth_gt = sparse_depth_gt.float().to(self.device) if sparse_depth_gt is not None else None
@@ -1647,7 +1629,6 @@ class Trainer:
                 bsz, tlen = tsd.shape[:2]
 
                 tsd = self._resize_btchw(tsd, (resize_h, resize_w))
-                td_btchw = self._resize_btchw(td_btchw, (resize_h, resize_w))
                 cop_sptial_gt = self._resize_btchw(cop_sptial_gt, (resize_h, resize_w))
                 if sparse_depth_gt is not None:
                     sparse_depth_gt = self._resize_btchw(sparse_depth_gt, (resize_h, resize_w))
@@ -1663,7 +1644,6 @@ class Trainer:
                     cop_1 = self.preprocess_rgb_anchor(cop_1)
                     anchor_seq = cop_1.unsqueeze(1).expand(-1, tlen, -1, -1, -1).contiguous()
                 tsd = self._center_crop_btchw(tsd, val_crop_h, val_crop_w)
-                td_btchw = self._center_crop_btchw(td_btchw, val_crop_h, val_crop_w)
                 if anchor_source in {"batch_cop1", "cop1", "from_batch"}:
                     cop_1 = self._center_crop_bchw(cop_1, val_crop_h, val_crop_w)
                 anchor_seq = self._center_crop_btchw(anchor_seq, val_crop_h, val_crop_w)
@@ -1673,7 +1653,6 @@ class Trainer:
 
                 # Keep validation robust when configured crop size is not divisible by patch size.
                 tsd = self._pad_btchw_to_multiple(tsd, patch_multiple)
-                td_btchw = self._pad_btchw_to_multiple(td_btchw, patch_multiple)
                 anchor_seq = self._pad_btchw_to_multiple(anchor_seq, patch_multiple)
                 cop_sptial_gt = self._pad_btchw_to_multiple(cop_sptial_gt, patch_multiple)
                 if sparse_depth_gt is not None:
@@ -1686,7 +1665,6 @@ class Trainer:
                     tsd,
                     student_cop_btchw=anchor_seq,
                     teacher_gt_btchw=teacher_rgb,
-                    td_btchw=td_btchw,
                 )
                 loss, *_ = self._compute_losses(
                     outputs, 

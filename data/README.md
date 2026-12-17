@@ -18,10 +18,13 @@ Each sample contains:
 - `cop_spatial_gt_path`: first RGB frame of the 25-frame supervision sequence;
 - sparse AOP annotations containing `depth_gt_path` entries.
 
-[`manifest.example.json`](manifest.example.json) shows one annotation for one anchor. The release training and
-evaluation scripts both use COP 0. Standalone evaluation requires six valid depth
-frames per 25-frame clip and stops if a clip is incomplete or a scored prediction
-contains non-finite values.
+[`manifest.example.json`](manifest.example.json) shows one annotation for one anchor.
+Pose files are not required.
+
+## Evaluation protocol
+
+Training and evaluation use COP 0 and six labeled depth frames per 25-frame clip.
+The same 20% test split is used for validation, checkpoint selection and final evaluation.
 
 For each stage, training saves the first validation checkpoint as the stage best.
 A later checkpoint replaces it if at least three of the six clip-aligned depth

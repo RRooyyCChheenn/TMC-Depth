@@ -233,23 +233,19 @@ def evaluate_model(
 
     with torch.inference_mode():
         for step, batch_data in enumerate(tqdm(val_loader, desc="Evaluating"), start=1):
-            if len(batch_data) != 7:
-                raise ValueError(f"Expected seven dataset fields, got {len(batch_data)}")
-            tsd_raw, cop_1, cop_sequence, sparse_depth, valid_depth_frames, _, _ = batch_data
+            tsd_raw, cop_1, cop_sequence, sparse_depth, valid_depth_frames = batch_data
             tsd_raw = tsd_raw.float().to(device, non_blocking=True)
             sparse_depth = sparse_depth.float().to(device, non_blocking=True)
             valid_depth_frames = valid_depth_frames.bool().to(device, non_blocking=True)
             batch_size, time_steps = tsd_raw.shape[:2]
 
             tsd = tsd_preprocess_fn(tsd_raw) if tsd_preprocess_fn else tsd_raw
-            raw_td = tsd_raw[:, :, :1].contiguous()
             if anchor_from_batch:
                 anchor = preprocess_rgb(cop_1.float().to(device, non_blocking=True))
             else:
                 anchor = preprocess_rgb(cop_sequence[:, 0].float().to(device, non_blocking=True))
 
             tsd = resize_btchw(tsd, resize_h, resize_w)
-            raw_td = resize_btchw(raw_td, resize_h, resize_w)
             sparse_depth = resize_btchw(sparse_depth, resize_h, resize_w)
             anchor = resize_bchw(anchor, resize_h, resize_w)
             anchor = anchor.unsqueeze(1).expand(-1, time_steps, -1, -1, -1).contiguous()
@@ -257,7 +253,6 @@ def evaluate_model(
             student_disparity = model(
                 pad_btchw(tsd, patch_multiple),
                 student_cop_btchw=pad_btchw(anchor, patch_multiple),
-                td_btchw=pad_btchw(raw_td, patch_multiple),
                 return_dict=False,
             )
             student_disparity = normalize_student_depth_shape(
