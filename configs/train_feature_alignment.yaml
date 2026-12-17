@@ -12,8 +12,7 @@ model_params:
   cross_attn_levels: [1, 2, 3]
   detach_cross_attn_kv: true
 
-  # During feature alignment, this frozen teacher-initialized copy encodes the
-  # ideal COP anchor. It becomes trainable only in the later release schedule.
+  # Encode the clear COP anchor with a teacher-initialized branch.
   enable_student_cop_branch: true
   student_cop_trainable: false
   tsd_input_type: "sd"
@@ -58,7 +57,7 @@ training:
   val_crop_w: 308
   weight_decay: 0.05
 
-  # Checkpoint selection uses the same public metric set as src/evaluate.py.
+  # Test-split metrics for checkpoint selection.
   eval_test_metrics: true
   eval_test_align_method: "ls_shift"
   eval_test_num_workers: 12

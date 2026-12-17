@@ -8,7 +8,7 @@ BATCH_SIZE="${BATCH_SIZE:-1}"
 NUM_WORKERS="${NUM_WORKERS:-2}"
 
 cd "${PROJECT_ROOT}"
-PYTHONPATH=.:.. python -u src/evaluate.py \
+PYTHONPATH=. python -u src/evaluate.py \
   --ckpt checkpoints/mm26_depth_vits.pth \
   --config configs/train_release.yaml \
   --save_dir outputs/evaluation \

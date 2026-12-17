@@ -8,7 +8,6 @@ __pycache__/
 
 data/train_manifest.json
 outputs/
-stage_all_experiments_decouple/
 experiments/
 logs/
 runs/

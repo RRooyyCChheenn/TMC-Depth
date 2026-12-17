@@ -1,4 +1,4 @@
-"""Deterministic scene-aware train/validation split."""
+"""Deterministic per-scene train/test split."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def infer_dataset_root(manifest_path: str, configured_root: str | None = None) -
 
 
 def resolve_dataset_paths(samples: list[dict], dataset_root: str | None) -> list[dict]:
-    """Resolve relative paths in-place while preserving historical absolute paths."""
+    """Resolve relative paths in place and leave absolute paths unchanged."""
     if not dataset_root:
         return samples
 

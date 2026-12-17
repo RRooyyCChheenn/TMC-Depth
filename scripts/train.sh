@@ -9,7 +9,7 @@ CONFIG="${CONFIG:-configs/train_release.yaml}"
 TORCHRUN="${TORCHRUN:-torchrun}"
 
 cd "${PROJECT_ROOT}"
-PYTHONPATH=.:.. "${TORCHRUN}" \
+PYTHONPATH=. "${TORCHRUN}" \
   --nproc_per_node="${NPROC_PER_NODE}" \
   --master_port="${MASTER_PORT}" \
   src/train.py \

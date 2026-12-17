@@ -11,7 +11,6 @@ model_params:
   cross_attn_heads: 8
   cross_attn_dropout: 0.0
   cross_attn_levels: [1, 2, 3]
-  # Preserve the semantic branch behavior used by the released checkpoint.
   detach_cross_attn_kv: true
 
   enable_student_cop_branch: true
@@ -30,15 +29,12 @@ data:
   data_json: "data/train_manifest.json"
 
 training:
-  # Release schedule. Epochs are zero-indexed; 0--80 means 81 epochs total.
-  # Feature pre-alignment is provided by this checkpoint.
   num_epochs: 81
   validate_interval: 20
-  # Produced by configs/train_feature_alignment.yaml. The exact selected
-  # feature-alignment checkpoint used by the released model is included here.
+  # Initialization from feature alignment.
   pretrained_init_path: "checkpoints/pretrained_init.pth"
 
-  # Active continuation schedule used by the released checkpoint.
+  # Stage boundaries are inclusive and zero-based.
   stages:
     - name: "stage1_decoder_warmup"
       start_epoch: 0
@@ -160,8 +156,7 @@ training:
 
   # Shared depth representation and preprocessing.
   student_depth_representation: "disparity"
-  # Historical config keys call this term "silog"; the released run used
-  # normalized (z-score) MSE for teacher-depth distillation.
+  # loss_weight_silog weights the teacher loss selected below.
   teacher_depth_loss_type: "zscore_mse"
   real_gt_loss_domain: "log"
   real_gt_min_depth: 0.1
@@ -178,7 +173,7 @@ training:
   val_crop_w: 308
   weight_decay: 0.05
 
-  # Optional validation run during training; public evaluation uses scripts/evaluate.sh.
+  # Test-split metrics for checkpoint selection.
   eval_test_metrics: true
   eval_test_align_method: "ls_shift"
   eval_test_num_workers: 12

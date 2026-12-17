@@ -22,8 +22,8 @@ Taoyi Wang<sup>2</sup> · Zheyu Yang<sup>2</sup> · Yihan Lin<sup>3*</sup> · Ro
 
 [![Paper](https://img.shields.io/badge/Paper-ACM%20DL-0085CA?style=flat-square)](https://doi.org/10.1145/3767308.3835920)
 [![Demo](https://img.shields.io/badge/🎬-Demo-E34F26?style=flat-square)](assets/demo_grid.mp4)
-[![Models](https://img.shields.io/badge/🤗-Models-FFD21E?style=flat-square)](checkpoints/README.md)
-[![Data](https://img.shields.io/badge/📦-Data%20Format-2EA44F?style=flat-square)](data/README.md)
+[![Models](https://img.shields.io/badge/Models-Checkpoints-FFD21E?style=flat-square)](checkpoints/README.md)
+[![Dataset](https://img.shields.io/badge/🤗-TartanAir--CVS-2EA44F?style=flat-square)](https://huggingface.co/datasets/AlexxxChen/TartanAir-CVS)
 [![License](https://img.shields.io/badge/License-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 
 <a href="assets/teaser.pdf"><img src="assets/teaser.png" width="100%" alt="TMC-Depth motivation and robust complementary-pathway prediction"></a>
@@ -82,18 +82,13 @@ git lfs pull
 
 ## 🗂️ Data Preparation
 
-The dataset itself is not included. Prepare the Tianmou/TartanAir-CVS data and
-save a manifest at:
+[TartanAir-CVS on Hugging Face](https://huggingface.co/datasets/AlexxxChen/TartanAir-CVS)
+is being uploaded. After extraction, set `data.data_json` in each config you use
+to the full `metadata/manifest.json`. See [data preparation](data/README.md)
+for the directory layout and [example manifest](data/manifest.example.json).
 
-```text
-data/train_manifest.json
-```
-
-The manifest schema, Tianmou packet layout, depth-label fields, and path rules
-are documented in [data/README.md](data/README.md). A minimal example is
-available at [data/manifest.example.json](data/manifest.example.json).
-
-The release uses a deterministic per-scene 80/20 train/test split with seed 42.
+We split clips within each scene into 80% training and 20% testing (seed 42).
+The same test split is used for validation, checkpoint selection and final evaluation.
 
 ## 📊 Evaluation
 
@@ -118,8 +113,7 @@ least-squares scale-and-shift alignment with frame- and clip-level metrics.
 
 ## 🏋️ Training
 
-The configs provide a two-part reference strategy. Epoch counts can be adjusted
-according to validation convergence and available compute.
+The two reference configs write logs and checkpoints to `experiments/<experiment_name>/`.
 
 ### 1. Feature Alignment
 
@@ -148,9 +142,6 @@ NPROC_PER_NODE=2 \
 CONFIG=configs/train_release.yaml \
 bash scripts/train.sh
 ```
-
-Stage boundaries are flexible; preserve the progression from clear-anchor
-alignment to degraded-anchor adaptation and full-resolution fine-tuning.
 
 ## 📖 Citation
 

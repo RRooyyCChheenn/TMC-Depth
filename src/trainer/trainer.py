@@ -183,7 +183,7 @@ class Trainer:
         self.depth_eps = float(training_cfg.get("depth_eps", 1e-6))
 
         self.experiment_name = self.config.get("experiment_name", "vda_distill_ddp")
-        self.exp_dir = os.path.join("stage_all_experiments_decouple", self.experiment_name)
+        self.exp_dir = os.path.join("experiments", self.experiment_name)
         self.log_dir = os.path.join(self.exp_dir, "logs")
         self.ckpt_dir = os.path.join(self.exp_dir, "checkpoints")
         current_time = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -605,7 +605,7 @@ class Trainer:
             else:
                 if cur + eps >= ref:
                     non_worse += 1
-        required = (total + 1) // 2  # At least half; for 9 metrics this is 5.
+        required = (total + 1) // 2  # At least half of the clip-aligned metrics.
         return non_worse, required
 
     def _parse_stage_schedule(self, cfg):
@@ -998,7 +998,7 @@ class Trainer:
             )
         
         return {
-            "silog": main_loss,  # Trimmed MSE in the linear domain.
+            "silog": main_loss,  # Log-error variance or linear MSE after trimming.
             "l1": l1_loss,
             "grad": grad_loss,
             "valid_pixels": valid_mask.float().sum(),
@@ -1383,7 +1383,6 @@ class Trainer:
                     teacher_gt_btchw=teacher_rgb,
                     td_btchw=td_btchw,
                 )
-                sparse_meta = outputs.get("sparse_attention_meta", {})
                 (
                     loss,
                     loss_mse,
@@ -1469,17 +1468,6 @@ class Trainer:
                             float(weighted_temporal_feature_cos.item()),
                             step,
                         )
-                    if isinstance(sparse_meta, dict) and sparse_meta:
-                        sparse_values = []
-                        for k in sorted(sparse_meta.keys()):
-                            v = float(sparse_meta[k])
-                            self.writer.add_scalar(f"SparseAttention/{k}", v, step)
-                            sparse_values.append(v)
-                        self.writer.add_scalar(
-                            "SparseAttention/active_ratio_mean",
-                            float(sum(sparse_values) / max(len(sparse_values), 1)),
-                            step,
-                        )
 
                     log_items = [f"Loss={loss.item():.4f}"]
                     if en_mse:
@@ -1512,13 +1500,6 @@ class Trainer:
                             f"temporal_feat_cos={loss_temporal_feature_cos.item():.4f} "
                             f"(w={weighted_temporal_feature_cos.item():.4f})"
                         )
-                    if isinstance(sparse_meta, dict) and sparse_meta:
-                        sparse_levels = ", ".join(
-                            f"{k.replace('level_', 'l').replace('_active_ratio', '')}={float(v):.3f}"
-                            for k, v in sorted(sparse_meta.items())
-                        )
-                        mean_active = sum(float(v) for v in sparse_meta.values()) / max(len(sparse_meta), 1)
-                        log_items.append(f"sparse_active_mean={mean_active:.3f} [{sparse_levels}]")
                     self.logger.info(f"Epoch [{epoch}/{num_epochs}] Iter [{batch_idx}] " + ", ".join(log_items))
 
             if self.local_rank == 0:

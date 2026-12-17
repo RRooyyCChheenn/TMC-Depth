@@ -96,10 +96,6 @@ def rgb_loader(file_path, augment=False):
 def depth_loader(file_path, clip_distance=80.0):
     depth = np.load(file_path)
     depth = center_crop_numpy(depth, target_height=320, target_width=640)
-    # Normalize depth to [0, 1] range like the original dataset
-    # valid_mask = (depth > 0) & (depth < clip_distance)
-    # depth = np.clip(depth, 0, clip_distance)
-    # depth = depth / clip_distance
     return depth
 
 
@@ -148,8 +144,6 @@ def tianmou_loader(tmc_sample_reader, file_path, cop_idx):
     
     return F0, tsd
 
-
-# # Dataloader
 
 class TartanFolder(torch.utils.data.Dataset):
     def __init__(

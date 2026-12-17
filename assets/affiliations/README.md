@@ -1,7 +1,6 @@
 # Affiliation marks
 
-These marks are included only to identify the authors' institutional
-affiliations. University names and marks may also be protected as trademarks.
+The university emblems identify the authors' affiliations.
 
 - `tsinghua-university.svg`: Tsinghua University emblem. See the
   [official visual identity guidance](https://vi.tsinghua.edu.cn/gk/xxbz/xh.htm)
@@ -10,4 +9,4 @@ affiliations. University names and marks may also be protected as trademarks.
   [official university identity page](https://www.xmu.edu.cn/sdgl/xxbs.htm)
   and the [vector file record](https://commons.wikimedia.org/wiki/File:Xiamen_University_logo.svg).
 
-The marks are displayed without recoloring, distortion, or modification.
+Both emblems are reproduced unchanged.

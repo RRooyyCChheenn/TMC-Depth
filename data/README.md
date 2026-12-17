@@ -1,6 +1,15 @@
 # Data preparation
 
-The code expects a JSON list at `data/train_manifest.json`. Paths may be absolute or relative to the repository root.
+For [TartanAir-CVS](https://huggingface.co/datasets/AlexxxChen/TartanAir-CVS),
+set `data.data_json` to the extracted `metadata/manifest.json`. Paths inside
+the manifest are relative to the directory containing `metadata/`.
+
+Both scripts split the full manifest within each scene (80/20, seed 42):
+9,015 training clips and 2,244 test clips. The packaged `val.json` lists
+those same test clips. Passing it instead would split them a second time.
+
+For a custom dataset, the default manifest is `data/train_manifest.json`.
+Use a JSON list with absolute paths or paths relative to the repository root.
 
 Each sample contains:
 
@@ -14,9 +23,7 @@ evaluation scripts both use COP 0. Standalone evaluation requires six valid dept
 frames per 25-frame clip and stops if a clip is incomplete or a scored prediction
 contains non-finite values.
 
-For the packaged dataset, point `data.data_json` at the full
-`metadata/manifest.json` in the extracted dataset. The loader resolves paths
-relative to the parent of `metadata/`. Both scripts split the manifest, so
-passing `val.json` would evaluate only a subset of the validation set.
-
-The final experiment uses a deterministic per-scene 80/20 split with seed 42, implemented in `src/data_loaders/split.py`.
+For each stage, training saves the first validation checkpoint as the stage best.
+A later checkpoint replaces it if at least three of the six clip-aligned depth
+metrics match or improve on the previous best. The depth training config
+validates at epochs 19, 39, 59 and 79 (zero-based).
