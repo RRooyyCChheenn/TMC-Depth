@@ -1,8 +1,14 @@
 # Data preparation
 
-For [TartanAir-CVS](https://huggingface.co/datasets/AlexxxChen/TartanAir-CVS),
-set `data.data_json` to the extracted `metadata/manifest.json`. Paths inside
-the manifest are relative to the directory containing `metadata/`.
+[Download, verify and extract TartanAir-CVS](https://huggingface.co/datasets/AlexxxChen/TartanAir-CVS#download-and-extract).
+Set `data.data_json` in the training or evaluation config to the full manifest:
+
+```yaml
+data:
+  data_json: "/path/to/TartanAir-CVS/metadata/manifest.json"
+```
+
+Paths inside the manifest are relative to the directory containing `metadata/`.
 
 Both scripts split the full manifest within each scene (80/20, seed 42):
 9,015 training clips and 2,244 test clips. The packaged `val.json` lists

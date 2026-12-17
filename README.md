@@ -44,6 +44,7 @@ Taoyi Wang<sup>2</sup> · Zheyu Yang<sup>2</sup> · Yihan Lin<sup>3*</sup> · Ro
 
 ## 📢 News
 
+- **Dec 17, 2026:** 📦 [TartanAir-CVS](https://huggingface.co/datasets/AlexxxChen/TartanAir-CVS) is now available on Hugging Face.
 - **Aug 21, 2026:** 🚀 Code, pretrained models, and training/evaluation configs released.
 - **Jul 10, 2026:** 🎉 Paper accepted to **ACM Multimedia 2026**.
 
@@ -82,12 +83,12 @@ git lfs pull
 
 ## 🗂️ Data Preparation
 
-[TartanAir-CVS on Hugging Face](https://huggingface.co/datasets/AlexxxChen/TartanAir-CVS)
-is being uploaded. After extraction, set `data.data_json` in each config you use
-to the full `metadata/manifest.json`. See [data preparation](data/README.md)
-for the directory layout and [example manifest](data/manifest.example.json).
+[Download and extract TartanAir-CVS](https://huggingface.co/datasets/AlexxxChen/TartanAir-CVS#download-and-extract)
+(11,259 clips, 22 archives, 445 GB). Set `data.data_json` in each config you use
+to the full `metadata/manifest.json` in the extracted dataset.
 
-We use an [80/20 per-scene split](data/README.md#evaluation-protocol) with seed 42.
+We use an 80/20 per-scene split with seed 42. See the
+[data format and evaluation protocol](data/README.md) for details.
 
 ## 📊 Evaluation
 
