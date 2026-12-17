@@ -9,6 +9,14 @@ Each sample contains:
 - `cop_spatial_gt_path`: first RGB frame of the 25-frame supervision sequence;
 - sparse AOP annotations containing `depth_gt_path` entries.
 
-See `manifest.example.json` for the minimal structure. For exact paper reproduction, publish a sanitized relative-path manifest or an explicit list of sample IDs. The original local manifest is not included because it contains machine-specific absolute paths.
+[`manifest.example.json`](manifest.example.json) shows one annotation for one anchor. The release training and
+evaluation scripts both use COP 0. Standalone evaluation requires six valid depth
+frames per 25-frame clip and stops if a clip is incomplete or a scored prediction
+contains non-finite values.
+
+For the packaged dataset, point `data.data_json` at the full
+`metadata/manifest.json` in the extracted dataset. The loader resolves paths
+relative to the parent of `metadata/`. Both scripts split the manifest, so
+passing `val.json` would evaluate only a subset of the validation set.
 
 The final experiment uses a deterministic per-scene 80/20 split with seed 42, implemented in `src/data_loaders/split.py`.

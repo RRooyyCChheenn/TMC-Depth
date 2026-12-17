@@ -222,6 +222,7 @@ def evaluate_model(
     patch_multiple=14,
     progress_log_interval=None,
     progress_log_fn=None,
+    strict_eval=False,
     **_unused,
 ):
     """Run one forward per clip batch and compute both alignment protocols."""
@@ -274,6 +275,8 @@ def evaluate_model(
                         continue
                     target = sparse_depth[batch_index, time_index, 0]
                     prediction = predicted_depth[batch_index, time_index]
+                    if strict_eval and not torch.isfinite(student_disparity[batch_index, time_index]).all():
+                        raise ValueError(f"Non-finite disparity in clip {evaluated_clips}, frame {time_index}")
                     mask = (
                         torch.isfinite(target)
                         & (target > 0.1)
@@ -284,6 +287,11 @@ def evaluate_model(
                     if bool(mask.any()):
                         valid_entries.append((prediction, target, mask))
 
+                if strict_eval and len(valid_entries) != 6:
+                    raise ValueError(
+                        f"TartanAir-CVS clip {evaluated_clips}: expected 6 valid depth frames, "
+                        f"got {len(valid_entries)}"
+                    )
                 if not valid_entries:
                     continue
                 clip_scale, clip_shift = fit_alignment(
@@ -464,6 +472,7 @@ def main():
     print(f"Evaluation clips: {len(dataset)}; resolution: {resize_h}x{resize_w}")
 
     metrics, frame_count, evaluation_summary = evaluate_model(
+        strict_eval=True,
         model=model,
         val_loader=loader,
         device=device,
@@ -475,6 +484,8 @@ def main():
         patch_multiple=patch_multiple,
     )
 
+    if evaluation_summary["evaluated_clips"] != len(dataset) or frame_count != 6 * len(dataset):
+        raise RuntimeError("Incomplete evaluation: clip or frame count mismatch")
     print("\nEvaluation results")
     print(f"Valid depth frames: {frame_count}; clips: {evaluation_summary['evaluated_clips']}")
     print_metric_table("Frame alignment", metrics, "full_frame_align_")
